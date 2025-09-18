@@ -139,9 +139,29 @@ export async function POST(request) {
     // Validate required fields
     const { nama, nik, email, no_wa, jenis_layanan, consent } = body;
 
-    if (!nama || !nik || !email || !no_wa || !jenis_layanan || !consent) {
+    const errors = {};
+
+    if (!nama || !String(nama).trim()) {
+      errors.nama = "Nama wajib diisi";
+    }
+    if (!email || !String(email).trim()) {
+      errors.email = "Email wajib diisi";
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email))) {
+      errors.email = "Format email tidak valid";
+    }
+    const phoneDigits = (no_wa ? String(no_wa) : "").replace(/\D/g, "");
+    if (!no_wa || !String(no_wa).trim()) {
+      errors.no_wa = "Nomor WhatsApp wajib diisi";
+    } else if (!/^\d+$/.test(phoneDigits)) {
+      errors.no_wa = "Nomor WhatsApp harus berupa angka";
+    }
+    if (!jenis_layanan) {
+      errors.jenis_layanan = "Jenis layanan wajib dipilih";
+    }
+
+    if (Object.keys(errors).length > 0) {
       return NextResponse.json(
-        { message: "Semua field harus diisi" },
+        { message: "Validasi gagal", errors },
         { status: 400 }
       );
     }

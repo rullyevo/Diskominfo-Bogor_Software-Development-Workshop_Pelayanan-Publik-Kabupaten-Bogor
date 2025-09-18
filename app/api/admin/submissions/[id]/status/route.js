@@ -45,10 +45,10 @@ export async function PATCH(request, { params }) {
 
     console.log("Updating submission:", id, "to status:", status);
 
-    // Validation
+    // Validation: only allow these statuses
     if (
       !status ||
-      !["PENGAJUAN_BARU", "DIPROSES", "SELESAI", "DITOLAK"].includes(status)
+      !["PENGAJUAN_BARU", "DIPROSES", "SELESAI"].includes(status)
     ) {
       return NextResponse.json(
         { message: "Status tidak valid" },
@@ -69,6 +69,23 @@ export async function PATCH(request, { params }) {
     if (submission.status === status) {
       return NextResponse.json(
         { message: "Status sudah sama" },
+        { status: 400 }
+      );
+    }
+
+    // Enforce forward-only transitions: PENGAJUAN_BARU -> DIPROSES -> SELESAI
+    const order = {
+      PENGAJUAN_BARU: 1,
+      DIPROSES: 2,
+      SELESAI: 3,
+    };
+
+    const currentOrder = order[submission.status] ?? 0;
+    const newOrder = order[status] ?? 0;
+
+    if (newOrder < currentOrder) {
+      return NextResponse.json(
+        { message: "Perubahan status tidak diizinkan (rollback tidak diperbolehkan)" },
         { status: 400 }
       );
     }

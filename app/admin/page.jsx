@@ -19,6 +19,9 @@ export default function AdminDashboard() {
   const [submissions, setSubmissions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState("ALL");
+  const [searchTerm, setSearchTerm] = useState("");
+  const [trackingSearch, setTrackingSearch] = useState("");
+  const [serviceFilter, setServiceFilter] = useState("ALL");
   const [chartData, setChartData] = useState([]);
   const [updatingStatus, setUpdatingStatus] = useState({}); // Track which submission is being updated
   const [refreshing, setRefreshing] = useState(false); // Track refresh loading state
@@ -358,10 +361,14 @@ export default function AdminDashboard() {
     },
   ];
 
-  const filteredSubmissions =
-    statusFilter === "ALL"
-      ? submissions
-      : submissions.filter((sub) => sub.status === statusFilter);
+  const filteredSubmissions = (statusFilter === "ALL" ? submissions : submissions.filter((sub) => sub.status === statusFilter))
+    .filter((sub) => (sub.nama || "").toLowerCase().includes(searchTerm.trim().toLowerCase()))
+    .filter((sub) => (sub.tracking_code || "").toLowerCase().includes(trackingSearch.trim().toLowerCase()))
+    .filter((sub) => (serviceFilter === "ALL" ? true : sub.jenis_layanan === serviceFilter));
+
+  const serviceOptions = Array.from(
+    new Set((submissions || []).map((s) => s.jenis_layanan).filter(Boolean))
+  );
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -738,12 +745,41 @@ export default function AdminDashboard() {
 
         {/* Table */}
         <Card title="Daftar Pengajuan">
-          <div className="mb-4">
+          <div className="mb-4 flex flex-col sm:flex-row sm:items-center sm:space-x-3 space-y-2 sm:space-y-0">
+            <input
+              type="text"
+              value={trackingSearch}
+              onChange={(e) => setTrackingSearch(e.target.value)}
+              placeholder="Cari kode tracking..."
+              className="w-full sm:max-w-xs px-3 py-2 border border-gray-300 rounded-lg text-black focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            />
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Cari nama pemohon..."
+              className="w-full sm:max-w-xs px-3 py-2 border border-gray-300 rounded-lg text-black focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            />
+            <Select
+              value={serviceFilter}
+              onChange={setServiceFilter}
+              style={{ width: "100%", maxWidth: 220 }}
+              placeholder="Filter jenis layanan"
+              disabled={loading}
+              loading={loading}
+            >
+              <Option value="ALL">Semua Jenis</Option>
+              {serviceOptions.map((opt) => (
+                <Option key={opt} value={opt}>
+                  {opt}
+                </Option>
+              ))}
+            </Select>
             <Select
               value={statusFilter}
               onChange={setStatusFilter}
               style={{ width: "100%", maxWidth: 200 }}
-              placeholder="Filter by status"
+              placeholder="Filter status"
               disabled={loading || Object.values(updatingStatus).some(Boolean)}
               loading={loading}
             >
@@ -754,7 +790,7 @@ export default function AdminDashboard() {
               <Option value="DITOLAK">Ditolak</Option>
             </Select>
             {loading && (
-              <span className="ml-2 text-xs sm:text-sm text-gray-500">
+              <span className="text-xs sm:text-sm text-gray-500">
                 Memuat data...
               </span>
             )}
